@@ -2,6 +2,7 @@
 using System;
 using System.IO;
 using JetBrainsAnnotations::JetBrains.Annotations;
+using MuMech.AttitudeControllers;
 
 namespace MuMech
 {
@@ -30,6 +31,24 @@ namespace MuMech
             public double DragLosses;
             public double SteeringLosses;
             public double DeltaVExpended;
+
+            // BetterController diagnostics — per-axis snapshot, x=pitch y=roll z=yaw.
+            public Vector3d BcError;
+            public Vector3d BcPosPTerm;
+            public Vector3d BcPosITerm;
+            public Vector3d BcPosDTerm;
+            public Vector3d BcVelPTerm;
+            public Vector3d BcVelITerm;
+            public Vector3d BcVelDTerm;
+            public Vector3d BcTargetOmega;
+            public Vector3d BcOmega;
+            public Vector3d BcMaxAlpha;
+            public Vector3d BcResponseSpeed;
+            public Vector3d BcActuation;
+            public Vector3d BcBranch;
+            public Vector3d BcAxisControl;
+            public Vector3d BcActuationControl;
+            public Vector3d BcControlTorque;
 
             public double this[RecordType type]
             {
@@ -73,6 +92,54 @@ namespace MuMech
                             return SteeringLosses;
                         case RecordType.DELTA_V_EXPENDED:
                             return DeltaVExpended;
+                        case RecordType.BC_ERROR_PITCH:             return BcError.x;
+                        case RecordType.BC_ERROR_ROLL:              return BcError.y;
+                        case RecordType.BC_ERROR_YAW:               return BcError.z;
+                        case RecordType.BC_POS_PTERM_PITCH:         return BcPosPTerm.x;
+                        case RecordType.BC_POS_PTERM_ROLL:          return BcPosPTerm.y;
+                        case RecordType.BC_POS_PTERM_YAW:           return BcPosPTerm.z;
+                        case RecordType.BC_POS_ITERM_PITCH:         return BcPosITerm.x;
+                        case RecordType.BC_POS_ITERM_ROLL:          return BcPosITerm.y;
+                        case RecordType.BC_POS_ITERM_YAW:           return BcPosITerm.z;
+                        case RecordType.BC_POS_DTERM_PITCH:         return BcPosDTerm.x;
+                        case RecordType.BC_POS_DTERM_ROLL:          return BcPosDTerm.y;
+                        case RecordType.BC_POS_DTERM_YAW:           return BcPosDTerm.z;
+                        case RecordType.BC_VEL_PTERM_PITCH:         return BcVelPTerm.x;
+                        case RecordType.BC_VEL_PTERM_ROLL:          return BcVelPTerm.y;
+                        case RecordType.BC_VEL_PTERM_YAW:           return BcVelPTerm.z;
+                        case RecordType.BC_VEL_ITERM_PITCH:         return BcVelITerm.x;
+                        case RecordType.BC_VEL_ITERM_ROLL:          return BcVelITerm.y;
+                        case RecordType.BC_VEL_ITERM_YAW:           return BcVelITerm.z;
+                        case RecordType.BC_VEL_DTERM_PITCH:         return BcVelDTerm.x;
+                        case RecordType.BC_VEL_DTERM_ROLL:          return BcVelDTerm.y;
+                        case RecordType.BC_VEL_DTERM_YAW:           return BcVelDTerm.z;
+                        case RecordType.BC_TARGET_OMEGA_PITCH:      return BcTargetOmega.x;
+                        case RecordType.BC_TARGET_OMEGA_ROLL:       return BcTargetOmega.y;
+                        case RecordType.BC_TARGET_OMEGA_YAW:        return BcTargetOmega.z;
+                        case RecordType.BC_OMEGA_PITCH:             return BcOmega.x;
+                        case RecordType.BC_OMEGA_ROLL:              return BcOmega.y;
+                        case RecordType.BC_OMEGA_YAW:               return BcOmega.z;
+                        case RecordType.BC_MAX_ALPHA_PITCH:         return BcMaxAlpha.x;
+                        case RecordType.BC_MAX_ALPHA_ROLL:          return BcMaxAlpha.y;
+                        case RecordType.BC_MAX_ALPHA_YAW:           return BcMaxAlpha.z;
+                        case RecordType.BC_RESPONSE_SPEED_PITCH:    return BcResponseSpeed.x;
+                        case RecordType.BC_RESPONSE_SPEED_ROLL:     return BcResponseSpeed.y;
+                        case RecordType.BC_RESPONSE_SPEED_YAW:      return BcResponseSpeed.z;
+                        case RecordType.BC_ACTUATION_PITCH:         return BcActuation.x;
+                        case RecordType.BC_ACTUATION_ROLL:          return BcActuation.y;
+                        case RecordType.BC_ACTUATION_YAW:           return BcActuation.z;
+                        case RecordType.BC_BRANCH_PITCH:            return BcBranch.x;
+                        case RecordType.BC_BRANCH_ROLL:             return BcBranch.y;
+                        case RecordType.BC_BRANCH_YAW:              return BcBranch.z;
+                        case RecordType.BC_AXIS_CONTROL_PITCH:      return BcAxisControl.x;
+                        case RecordType.BC_AXIS_CONTROL_ROLL:       return BcAxisControl.y;
+                        case RecordType.BC_AXIS_CONTROL_YAW:        return BcAxisControl.z;
+                        case RecordType.BC_ACTUATION_CONTROL_PITCH: return BcActuationControl.x;
+                        case RecordType.BC_ACTUATION_CONTROL_ROLL:  return BcActuationControl.y;
+                        case RecordType.BC_ACTUATION_CONTROL_YAW:   return BcActuationControl.z;
+                        case RecordType.BC_CONTROL_TORQUE_PITCH:    return BcControlTorque.x;
+                        case RecordType.BC_CONTROL_TORQUE_ROLL:     return BcControlTorque.y;
+                        case RecordType.BC_CONTROL_TORQUE_YAW:      return BcControlTorque.z;
                         default:
                             return 0;
                     }
@@ -99,7 +166,55 @@ namespace MuMech
             GRAVITY_LOSSES,
             DRAG_LOSSES,
             STEERING_LOSSES,
-            DELTA_V_EXPENDED
+            DELTA_V_EXPENDED,
+            BC_ERROR_PITCH,
+            BC_ERROR_ROLL,
+            BC_ERROR_YAW,
+            BC_POS_PTERM_PITCH,
+            BC_POS_PTERM_ROLL,
+            BC_POS_PTERM_YAW,
+            BC_POS_ITERM_PITCH,
+            BC_POS_ITERM_ROLL,
+            BC_POS_ITERM_YAW,
+            BC_POS_DTERM_PITCH,
+            BC_POS_DTERM_ROLL,
+            BC_POS_DTERM_YAW,
+            BC_VEL_PTERM_PITCH,
+            BC_VEL_PTERM_ROLL,
+            BC_VEL_PTERM_YAW,
+            BC_VEL_ITERM_PITCH,
+            BC_VEL_ITERM_ROLL,
+            BC_VEL_ITERM_YAW,
+            BC_VEL_DTERM_PITCH,
+            BC_VEL_DTERM_ROLL,
+            BC_VEL_DTERM_YAW,
+            BC_TARGET_OMEGA_PITCH,
+            BC_TARGET_OMEGA_ROLL,
+            BC_TARGET_OMEGA_YAW,
+            BC_OMEGA_PITCH,
+            BC_OMEGA_ROLL,
+            BC_OMEGA_YAW,
+            BC_MAX_ALPHA_PITCH,
+            BC_MAX_ALPHA_ROLL,
+            BC_MAX_ALPHA_YAW,
+            BC_RESPONSE_SPEED_PITCH,
+            BC_RESPONSE_SPEED_ROLL,
+            BC_RESPONSE_SPEED_YAW,
+            BC_ACTUATION_PITCH,
+            BC_ACTUATION_ROLL,
+            BC_ACTUATION_YAW,
+            BC_BRANCH_PITCH,
+            BC_BRANCH_ROLL,
+            BC_BRANCH_YAW,
+            BC_AXIS_CONTROL_PITCH,
+            BC_AXIS_CONTROL_ROLL,
+            BC_AXIS_CONTROL_YAW,
+            BC_ACTUATION_CONTROL_PITCH,
+            BC_ACTUATION_CONTROL_ROLL,
+            BC_ACTUATION_CONTROL_YAW,
+            BC_CONTROL_TORQUE_PITCH,
+            BC_CONTROL_TORQUE_ROLL,
+            BC_CONTROL_TORQUE_YAW
         }
 
         public RecordStruct[] History = new RecordStruct[1];
@@ -335,6 +450,30 @@ namespace MuMech
             History[idx].AoA = VesselState.AoA;
             History[idx].AoS = VesselState.AoS;
             History[idx].AoD = VesselState.displacementAngle;
+
+            // BetterController diagnostics — only populated when BetterController is the active
+            // attitude controller. For other controllers these stay zero.
+            if (Core.Attitude != null && Core.Attitude.Controller is BetterController bc)
+            {
+                BetterController.DebugSnapshot snap = bc.GetDebugSnapshot();
+                History[idx].BcError            = snap.Error;
+                History[idx].BcPosPTerm         = snap.PosPTerm;
+                History[idx].BcPosITerm         = snap.PosITerm;
+                History[idx].BcPosDTerm         = snap.PosDTerm;
+                History[idx].BcVelPTerm         = snap.VelPTerm;
+                History[idx].BcVelITerm         = snap.VelITerm;
+                History[idx].BcVelDTerm         = snap.VelDTerm;
+                History[idx].BcTargetOmega      = snap.TargetOmega;
+                History[idx].BcOmega            = snap.Omega;
+                History[idx].BcMaxAlpha         = snap.MaxAlpha;
+                History[idx].BcResponseSpeed    = snap.ResponseSpeed;
+                History[idx].BcActuation        = snap.Actuation;
+                History[idx].BcBranch           = snap.Branch;
+                History[idx].BcAxisControl      = snap.AxisControl;
+                History[idx].BcActuationControl = snap.ActuationControl;
+                History[idx].BcControlTorque    = snap.ControlTorque;
+            }
+
             for (int t = 0; t < _typeCount; t++)
             {
                 double current = History[idx][(RecordType)t];
