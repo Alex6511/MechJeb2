@@ -451,11 +451,21 @@ namespace MuMech
             History[idx].AoS = VesselState.AoS;
             History[idx].AoD = VesselState.displacementAngle;
 
-            // BetterController diagnostics — only populated when BetterController is the active
-            // attitude controller. For other controllers these stay zero.
-            if (Core.Attitude != null && Core.Attitude.Controller is BetterController bc)
+            // Cascade controller diagnostics — populated for both BetterController and
+            // BandwidthController (both produce a BetterController.DebugSnapshot for
+            // schema uniformity). For other controllers these stay zero.
+            BetterController.DebugSnapshot? snapOpt = null;
+            if (Core.Attitude != null)
             {
-                BetterController.DebugSnapshot snap = bc.GetDebugSnapshot();
+                if (Core.Attitude.Controller is BetterController bc)
+                    snapOpt = bc.GetDebugSnapshot();
+                else if (Core.Attitude.Controller is BandwidthController bwc)
+                    snapOpt = bwc.GetDebugSnapshot();
+            }
+
+            if (snapOpt.HasValue)
+            {
+                BetterController.DebugSnapshot snap = snapOpt.Value;
                 History[idx].BcError            = snap.Error;
                 History[idx].BcPosPTerm         = snap.PosPTerm;
                 History[idx].BcPosITerm         = snap.PosITerm;

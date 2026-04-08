@@ -121,6 +121,7 @@ namespace MuMech
             _controllers.Add(new HybridController(this));
             _controllers.Add(new BetterController(this));
             _controllers.Add(new LQRController(this));
+            _controllers.Add(new BandwidthController(this));
 
             Controller = new BetterController(this);
         }
@@ -335,7 +336,7 @@ namespace MuMech
             {
                 if (attitudeReference != AttitudeReference.INERTIAL && attitudeReference != AttitudeReference.INERTIAL_COT) attitudeKILLROT = false;
 
-                if (!(Controller is BetterController) && !(Controller is LQRController))
+                if (!(Controller is BetterController) && !(Controller is LQRController) && !(Controller is BandwidthController))
                     Controller.Reset();
 
                 attitudeChanged = false;

@@ -44,6 +44,11 @@ namespace MuMech
                 currentController = 4;
             }
 
+            if (GUILayout.Toggle(currentController == 5, "BandwidthController"))
+            {
+                currentController = 5;
+            }
+
             GUILayout.BeginHorizontal();
             GUILayout.Space(20);
             GUILayout.BeginVertical();

@@ -59,6 +59,15 @@ namespace MechJebLib.Control
         public double MaxOutput            { get; set; } = double.MaxValue;
         public bool   Clegg                { get; set; } // not recommended if integrator required to zero the setpoint
 
+        // External cascade anti-windup hook. When true, the integrator update is skipped
+        // ONLY if the new error has the same sign as the current ITerm (so the integrator
+        // is free to unwind). Used by cascade controllers to freeze the outer loop's
+        // integrator when a downstream saturation (e.g. a rate limiter on the inner-loop
+        // setpoint) clips the outer loop's output. PIDLoop2's own back-calculation
+        // anti-windup still handles saturation visible through MinOutput/MaxOutput; this
+        // flag is orthogonal and handles external-clip saturation.
+        public bool   HoldIntegrator       { get; set; }
+
         public double Update(double r, double y)
         {
             // low-pass filter the input
@@ -74,8 +83,13 @@ namespace MechJebLib.Control
                 ITerm = 0;
 
             // Trapezoidal/Tustin/Bilinear integrator term
+            // Conditional same-sign freeze: when HoldIntegrator is set, skip the update
+            // only if ei would push ITerm further in the same direction. Allow unwinding
+            // (opposite sign) so the integrator can still recover after saturation clears.
             double k = K == 0 ? 1 : K;
-            ITerm += 0.5 * k * Ts * (ei + _ei1) / Ti;
+            bool freezeIntegrator = HoldIntegrator && ei * ITerm >= 0;
+            if (!freezeIntegrator)
+                ITerm += 0.5 * k * Ts * (ei + _ei1) / Ti;
 
             // Trapezoidal/Tustin/Bilinear derivative term
             double den = 2 * Td + N * Ts;
