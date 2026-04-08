@@ -34,7 +34,9 @@ namespace MuMech.AttitudeControllers
     //   Kv        = 1 / (4 * damping^2 * tau_g)                  [P-only inner]
     //   omega_n_inner = 1 / (2 * damping * tau_g)
     //   Kp        = omega_n_inner / cascadeRatio                  [PI outer]
-    //   Ti_outer  = 1 / (2 * outerDamping * (omega_n_inner / cascadeRatio))
+    //   Ti_outer  = outerTiFactor / (omega_n_inner / cascadeRatio)
+    //               [outerTiFactor=10 places the PI zero one decade below outer
+    //                crossover, preserving phase margin]
     //
     // Unlike BetterController, this controller uses the raw Ac.torque (not
     // SmoothTorque-filtered) for maxAlpha so the gain math is not corrupted by
@@ -45,12 +47,17 @@ namespace MuMech.AttitudeControllers
     // BetterController until BandwidthController is validated in flight.
     internal class BandwidthController : BaseAttitudeController
     {
-        private const int SETTINGS_VERSION = 1;
+        private const int SETTINGS_VERSION = 2;
 
         // Target closed-loop dynamics defaults
         private const double TARGET_DAMPING_DEFAULT       = 0.707;
         private const double CASCADE_RATIO_DEFAULT        = 7.0;
-        private const double OUTER_DAMPING_DEFAULT        = 0.9;
+
+        // Outer PI zero placement: Ti = OuterTiFactor / omegaNOuter.
+        // TiFactor=10 places the zero one decade below the outer crossover, giving
+        // ~6 degrees of phase contribution at crossover (vs ~62 degrees if the zero
+        // were AT crossover). This is the standard PI compensator sizing rule.
+        private const double OUTER_TI_FACTOR_DEFAULT      = 10.0;
 
         // Safety clamps on computed gains
         private const double KV_MIN_DEFAULT               = 0.5;
@@ -86,7 +93,7 @@ namespace MuMech.AttitudeControllers
         public readonly EditableDouble CascadeRatio = new EditableDouble(CASCADE_RATIO_DEFAULT);
 
         [UsedImplicitly] [Persistent(pass = (int)(Pass.TYPE | Pass.GLOBAL))]
-        public readonly EditableDouble OuterDamping = new EditableDouble(OUTER_DAMPING_DEFAULT);
+        public readonly EditableDouble OuterTiFactor = new EditableDouble(OUTER_TI_FACTOR_DEFAULT);
 
         [UsedImplicitly] [Persistent(pass = (int)(Pass.TYPE | Pass.GLOBAL))]
         public readonly EditableDouble KvMin = new EditableDouble(KV_MIN_DEFAULT);
@@ -181,7 +188,7 @@ namespace MuMech.AttitudeControllers
         {
             TargetDamping.Val      = TARGET_DAMPING_DEFAULT;
             CascadeRatio.Val       = CASCADE_RATIO_DEFAULT;
-            OuterDamping.Val       = OUTER_DAMPING_DEFAULT;
+            OuterTiFactor.Val      = OUTER_TI_FACTOR_DEFAULT;
 
             KvMin.Val              = KV_MIN_DEFAULT;
             KvMax.Val              = KV_MAX_DEFAULT;
@@ -263,7 +270,15 @@ namespace MuMech.AttitudeControllers
                 double omegaNOuter = omegaNInner / CascadeRatio;
                 double kpRaw       = omegaNOuter;
                 double kp          = Clamp(kpRaw / warpFactor, KpMin, KpMax);
-                double tiOuter     = 1.0 / (2.0 * OuterDamping * omegaNOuter);
+
+                // PI outer loop zero placement. Ti = OuterTiFactor / omegaNOuter puts
+                // the zero (at 1/Ti = omegaNOuter/OuterTiFactor) a factor of
+                // OuterTiFactor below the outer crossover. At the default 10, the zero
+                // sits one decade below crossover, contributing ~6 degrees of phase at
+                // crossover. Flight test of OuterTiFactor=1.8 (old formula with
+                // damping=0.9) produced a sustained limit cycle on RP-1 upper stages
+                // due to ~60 degrees of PI phase lag at crossover.
+                double tiOuter     = OuterTiFactor / omegaNOuter;
                 if (tiOuter < 0.1) tiOuter = 0.1;
 
                 _dbgKv[i]   = kv;
@@ -419,8 +434,8 @@ namespace MuMech.AttitudeControllers
             GUILayout.EndHorizontal();
 
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Outer Damping", GUILayout.ExpandWidth(true));
-            OuterDamping.Text = GUILayout.TextField(OuterDamping.Text, GUILayout.ExpandWidth(false), GUILayout.Width(60));
+            GUILayout.Label("Outer Ti Factor", GUILayout.ExpandWidth(true));
+            OuterTiFactor.Text = GUILayout.TextField(OuterTiFactor.Text, GUILayout.ExpandWidth(false), GUILayout.Width(60));
             GUILayout.EndHorizontal();
 
             GUILayout.BeginHorizontal();
